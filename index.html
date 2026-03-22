@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boosmentor — Dashboard Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --blue:#4169E1;--blue-dim:rgba(65,105,225,0.12);--blue-mid:rgba(65,105,225,0.3);
+  --bg:#080810;--surface:#0E0E1A;--surface2:#141428;--surface3:#1A1A30;
+  --border:rgba(65,105,225,0.15);--border2:rgba(65,105,225,0.3);
+  --text:#FFFFFF;--text2:#A0A0C0;--text3:#505070;
+  --green:#22C55E;--red:#EF4444;--amber:#F59E0B;
+  --font-display:'Bebas Neue',sans-serif;
+  --font:'DM Sans',sans-serif;--font-mono:'DM Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden}
+
+/* GRID BG */
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;opacity:0.4}
+
+/* LAYOUT */
+.app{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100vh}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;border-bottom:1px solid var(--border);background:rgba(8,8,16,0.9);backdrop-filter:blur(12px);position:sticky;top:0;z-index:100}
+.logo{font-family:var(--font-display);font-size:22px;letter-spacing:2px;color:var(--text)}
+.logo span{color:var(--blue)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.period-badge{background:var(--blue-dim);border:1px solid var(--border2);border-radius:6px;padding:6px 14px;font-size:12px;color:var(--blue);font-weight:500;cursor:pointer;transition:all .2s}
+.period-badge:hover{background:var(--blue-mid)}
+.sync-btn{background:var(--blue);border:none;border-radius:6px;padding:7px 16px;font-size:12px;color:#fff;font-weight:600;cursor:pointer;font-family:var(--font);transition:all .2s}
+.sync-btn:hover{opacity:0.85;transform:translateY(-1px)}
+
+/* TABS */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);padding:0 32px;background:rgba(8,8,16,0.6);overflow-x:auto}
+.tab{padding:14px 20px;font-size:13px;font-weight:500;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s;letter-spacing:0.3px}
+.tab:hover{color:var(--text2)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;background:var(--text3);vertical-align:middle}
+.tab.active .tab-dot{background:var(--blue)}
+
+/* CONTENT */
+.content{flex:1;padding:28px 32px;display:none}
+.content.active{display:block}
+
+/* SECTION TITLE */
+.section-head{display:flex;align-items:baseline;gap:12px;margin-bottom:24px}
+.section-title{font-family:var(--font-display);font-size:32px;letter-spacing:1px;color:var(--text)}
+.section-sub{font-size:13px;color:var(--text3)}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:28px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px;position:relative;overflow:hidden;transition:border-color .2s}
+.kpi:hover{border-color:var(--border2)}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--blue);opacity:0.6}
+.kpi-label{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+.kpi-value{font-family:var(--font-display);font-size:30px;letter-spacing:1px;color:var(--text);line-height:1}
+.kpi-value.blue{color:var(--blue)}
+.kpi-value.green{color:var(--green)}
+.kpi-value.amber{color:var(--amber)}
+.kpi-delta{font-size:11px;color:var(--text3);margin-top:6px;display:flex;align-items:center;gap:4px}
+.kpi-delta.up{color:var(--green)}
+.kpi-delta.down{color:var(--red)}
+
+/* TABLE */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:24px}
+.table-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
+.table-title{font-size:13px;font-weight:600;color:var(--text)}
+.table-action{font-size:11px;color:var(--blue);cursor:pointer;font-weight:500}
+table{width:100%;border-collapse:collapse}
+thead th{padding:10px 20px;text-align:left;font-size:10px;font-weight:600;color:var(--text3);letter-spacing:1px;text-transform:uppercase;background:var(--surface2);border-bottom:1px solid var(--border)}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--blue-dim)}
+tbody td{padding:12px 20px;font-size:13px;color:var(--text2)}
+tbody td:first-child{color:var(--text);font-weight:500}
+.tag{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:600;letter-spacing:0.5px}
+.tag-blue{background:var(--blue-dim);color:var(--blue);border:1px solid var(--border2)}
+.tag-green{background:rgba(34,197,94,0.1);color:var(--green);border:1px solid rgba(34,197,94,0.2)}
+.tag-amber{background:rgba(245,158,11,0.1);color:var(--amber);border:1px solid rgba(245,158,11,0.2)}
+.tag-red{background:rgba(239,68,68,0.1);color:var(--red);border:1px solid rgba(239,68,68,0.2)}
+
+/* CPV BAR */
+.cpv-bar-wrap{display:flex;align-items:center;gap:8px}
+.cpv-bar{height:6px;border-radius:3px;background:var(--blue);min-width:4px;transition:width .4s}
+.cpv-val{font-family:var(--font-mono);font-size:12px;color:var(--blue);font-weight:500}
+
+/* 2-COL GRID */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+@media(max-width:900px){.two-col{grid-template-columns:1fr}}
+
+/* INPUT FORM */
+.input-form{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:24px}
+.form-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:16px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.form-field{display:flex;flex-direction:column;gap:5px}
+.form-field label{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:1px;text-transform:uppercase}
+.form-field input,.form-field select{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:13px;color:var(--text);font-family:var(--font);outline:none;transition:border-color .2s}
+.form-field input:focus,.form-field select:focus{border-color:var(--blue)}
+.form-field select option{background:var(--surface2)}
+.form-submit{background:var(--blue);border:none;border-radius:6px;padding:9px 20px;color:#fff;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);transition:all .2s;margin-top:8px;align-self:flex-end}
+.form-submit:hover{opacity:0.85}
+
+/* SOURCE PIE LEGEND */
+.source-list{display:flex;flex-direction:column;gap:10px;padding:16px 20px}
+.source-row{display:flex;align-items:center;gap:10px}
+.source-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.source-name{font-size:13px;color:var(--text2);flex:1}
+.source-pct{font-family:var(--font-mono);font-size:13px;color:var(--text);font-weight:500}
+.source-bar-bg{flex:2;height:4px;background:var(--surface3);border-radius:2px}
+.source-bar-fill{height:4px;border-radius:2px}
+
+/* CHART PLACEHOLDER */
+.chart-area{padding:20px;height:180px;display:flex;align-items:flex-end;gap:8px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.bar-col-fill{width:100%;border-radius:4px 4px 0 0;transition:all .3s;min-height:4px}
+.bar-col-label{font-size:10px;color:var(--text3);text-align:center;white-space:nowrap}
+.bar-col-val{font-size:10px;color:var(--text2);font-family:var(--font-mono)}
+
+/* ALERT */
+.alert{background:rgba(65,105,225,0.08);border:1px solid var(--border2);border-radius:8px;padding:12px 16px;font-size:12px;color:var(--text2);margin-bottom:20px;display:flex;align-items:center;gap:10px}
+.alert-dot{width:8px;height:8px;border-radius:50%;background:var(--blue);flex-shrink:0;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+
+/* EMPTY */
+.empty{text-align:center;padding:40px;color:var(--text3);font-size:13px}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--blue);color:#fff;padding:12px 20px;border-radius:8px;font-size:13px;font-weight:500;z-index:999;transform:translateY(100px);opacity:0;transition:all .3s}
+.toast.show{transform:translateY(0);opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+
+<div class="topbar">
+  <div class="logo">BOOST<span>MENTOR</span> <span style="font-family:var(--font);font-size:11px;color:var(--text3);font-weight:400;letter-spacing:0">· Analytics</span></div>
+  <div class="topbar-right">
+    <div class="period-badge" onclick="cyclePeriod(this)">📅 Ce mois</div>
+    <button class="sync-btn" onclick="showToast('Données synchronisées')">↻ Sync</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('dashboard',this)"><span class="tab-dot"></span>Dashboard Global</div>
+  <div class="tab" onclick="switchTab('ytb-valeur',this)"><span class="tab-dot"></span>YTB · Valeur</div>
+  <div class="tab" onclick="switchTab('ytb-podcast',this)"><span class="tab-dot"></span>YTB · Podcast</div>
+  <div class="tab" onclick="switchTab('ytb-raw',this)"><span class="tab-dot"></span>YTB · Raw / Auth.</div>
+  <div class="tab" onclick="switchTab('ytb-temoignages',this)"><span class="tab-dot"></span>YTB · Témoignages</div>
+  <div class="tab" onclick="switchTab('instagram',this)"><span class="tab-dot"></span>Instagram</div>
+  <div class="tab" onclick="switchTab('ads',this)"><span class="tab-dot"></span>Ads Meta</div>
+  <div class="tab" onclick="switchTab('linkedin',this)"><span class="tab-dot"></span>LinkedIn</div>
+  <div class="tab" onclick="switchTab('saisie',this)"><span class="tab-dot"></span>+ Saisie</div>
+</div>
+
+<!-- DASHBOARD GLOBAL -->
+<div class="content active" id="tab-dashboard">
+  <div class="section-head">
+    <div class="section-title">DASHBOARD GLOBAL</div>
+    <div class="section-sub">Vue consolidée tous canaux</div>
+  </div>
+
+  <div class="alert"><span class="alert-dot"></span>Renseigne les données via l'onglet Saisie — les métriques se calculent automatiquement.</div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">CA Total</div><div class="kpi-value green" id="g-ca">0 €</div><div class="kpi-delta up" id="g-ca-d">— données manquantes</div></div>
+    <div class="kpi"><div class="kpi-label">Vues Totales</div><div class="kpi-value blue" id="g-vues">0</div><div class="kpi-delta" id="g-vues-d">tous canaux</div></div>
+    <div class="kpi"><div class="kpi-label">CPV Moyen</div><div class="kpi-value amber" id="g-cpv">0 €</div><div class="kpi-delta">objectif : 4€/vue</div></div>
+    <div class="kpi"><div class="kpi-label">Appels Qualifiés</div><div class="kpi-value" id="g-appels">0</div><div class="kpi-delta" id="g-appels-d">ce mois</div></div>
+    <div class="kpi"><div class="kpi-label">Taux Conversion</div><div class="kpi-value" id="g-conv">0%</div><div class="kpi-delta">setter → closing</div></div>
+    <div class="kpi"><div class="kpi-label">Clics Lien Bio</div><div class="kpi-value blue" id="g-clics">0</div><div class="kpi-delta">Instagram</div></div>
+  </div>
+
+  <div class="two-col">
+    <div class="table-wrap">
+      <div class="table-head"><span class="table-title">CA par canal</span></div>
+      <div class="source-list" id="ca-canal-list">
+        <div class="empty">Aucune donnée — renseigne via Saisie</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <div class="table-head"><span class="table-title">Source des appels qualifiés</span></div>
+      <div class="source-list" id="source-appels-list">
+        <div class="empty">Aucune donnée — renseigne via Saisie</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-head"><span class="table-title">Top vidéos par CPV</span><span class="table-action">Voir tout →</span></div>
+    <table>
+      <thead><tr><th>Titre</th><th>Canal</th><th>Vues</th><th>CA généré</th><th>CPV</th><th>Statut</th></tr></thead>
+      <tbody id="top-cpv-table"><tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Aucune vidéo enregistrée</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- YTB VALEUR -->
+<div class="content" id="tab-ytb-valeur">
+  <div class="section-head">
+    <div class="section-title">YOUTUBE · VALEUR</div>
+    <div class="section-sub">Contenu éducatif dense — canal principal de conversion</div>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Abonnés</div><div class="kpi-value blue" id="yv-abonnes">0</div><div class="kpi-delta">chaîne valeur</div></div>
+    <div class="kpi"><div class="kpi-label">Vues / mois</div><div class="kpi-value" id="yv-vues">0</div><div class="kpi-delta">ce mois</div></div>
+    <div class="kpi"><div class="kpi-label">Meilleur CPV</div><div class="kpi-value amber" id="yv-cpv">0 €</div><div class="kpi-delta">objectif 4€+</div></div>
+    <div class="kpi"><div class="kpi-label">CA généré</div><div class="kpi-value green" id="yv-ca">0 €</div><div class="kpi-delta">tracé via appels</div></div>
+    <div class="kpi"><div class="kpi-label">% Nouvelles audiences</div><div class="kpi-value" id="yv-new">0%</div><div class="kpi-delta">objectif 75-79%</div></div>
+    <div class="kpi"><div class="kpi-label">Clics vers VSL</div><div class="kpi-value blue" id="yv-vsl">0</div><div class="kpi-delta">redirections</div></div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-head"><span class="table-title">Vidéos — Chaîne Valeur</span></div>
+    <table>
+      <thead><tr><th>Titre</th><th>Date</th><th>Vues</th><th>CA tracé</th><th>CPV</th><th>Clics VSL</th></tr></thead>
+      <tbody id="yv-table"><tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Ajouter des vidéos via Saisie</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- YTB PODCAST -->
+<div class="content" id="tab-ytb-podcast">
+  <div class="section-head">
+    <div class="section-title">YOUTUBE · PODCAST</div>
+    <div class="section-sub">Interviews & formats longs — autorité et reach</div>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Abonnés</div><div class="kpi-value blue" id="yp-abonnes">0</div></div>
+    <div class="kpi"><div class="kpi-label">Vues / mois</div><div class="kpi-value" id="yp-vues">0</div></div>
+    <div class="kpi"><div class="kpi-label">Meilleur CPV</div><div class="kpi-value amber" id="yp-cpv">0 €</div></div>
+    <div class="kpi"><div class="kpi-label">CA généré</div><div class="kpi-value green" id="yp-ca">0 €</div></div>
+    <div class="kpi"><div class="kpi-label">Invités</div><div class="kpi-value" id="yp-invites">0</div><div class="kpi-delta">ce mois</div></div>
+    <div class="kpi"><div class="kpi-label">Durée moy.</div><div class="kpi-value blue" id="yp-duree">0 min</div></div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-head"><span class="table-title">Épisodes — Podcast</span></div>
+    <table>
+      <thead><tr><th>Titre / Invité</th><th>Date</th><th>Vues</th><th>CA tracé</th><th>CPV</th><th>Durée</th></tr></thead>
+      <tbody id="yp-table"><tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Ajouter des épisodes via Saisie</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- YTB RAW -->
+<div class="content" id="tab-ytb-raw">
+  <div class="section-head">
+    <div class="section-title">YOUTUBE · RAW / AUTHENTIQUE</div>
+    <div class="section-sub">Contenu brut facecam — humanité et proximité</div>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Abonnés</div><div class="kpi-value blue" id="yr-abonnes">0</div></div>
+    <div class="kpi"><div class="kpi-label">Vues / mois</div><div class="kpi-value" id="yr-vues">0</div></div>
+    <div class="kpi"><div class="kpi-label">Meilleur CPV</div><div class="kpi-value amber" id="yr-cpv">0 €</div></div>
+    <div class="kpi"><div class="kpi-label">CA généré</div><div class="kpi-value green" id="yr-ca">0 €</div></div>
+    <div class="kpi"><div class="kpi-label">Interactions moy.</div><div class="kpi-value" id="yr-inter">0</div><div class="kpi-delta">likes + comments</div></div>
+    <div class="kpi"><div class="kpi-label">% Rétention</div><div class="kpi-value blue" id="yr-retention">0%</div></div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-head"><span class="table-title">Vidéos — Raw / Authentique</span></div>
+    <table>
+      <thead><tr><th>Titre</th><th>Date</th><th>Vues</th><th>CA tracé</th><th>CPV</th><th>Interactions</th></tr></thead>
+      <tbody id="yr-table"><tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Ajouter des vidéos via Saisie</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- YTB TÉMOIGNAGES -->
+<div class="content" id="tab-ytb-temoignages">
+  <div class="section-head">
+    <div class="section-title">YOUTUBE · TÉMOIGNAGES</div>
+    <div class="section-sub">Preuve sociale — résultats clients</div>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Vidéos publiées</div><div class="kpi-value blue" id="yt-videos">0</div></div>
+    <div class="kpi"><div class="kpi-label">Vues totales</div><div class="kpi-value" id="yt-vues">0</div></div>
+    <div class="kpi"><div class="kpi-label">Meilleur CPV</div><div class="kpi-value amber" id="yt-cpv">0 €</div></div>
+    <div class="kpi"><div class="kpi-label">CA tracé</div><div class="kpi-value green" id="yt-ca">0 €</div></div>
+    <div class="kpi"><div class="kpi-label">Clics vers offre</div><div class="kpi-value" id="yt-clics">0</div></div>
+    <div class="kpi"><div class="kpi-label">Partages</div><div class="kpi-value blue" id="yt-partages">0</div></div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-head"><span class="table-title">Témoignages</span></div>
+    <table>
+      <thead><tr><th>Client</th><th>Résultat</th><th>Date pub.</th><th>Vues</th><th>CA tracé</th><th>CPV</th></tr></thead>
+      <tbody id="yt-table"><tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Ajouter des témoignages via Saisie</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- INSTAGRAM -->
+<div class="content" id="tab-instagram">
+  <div class="section-head">
+    <div class="section-title">INSTAGRAM</div>
+    <div class="section-sub">Réels · Stories · Lien bio</div>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Abonnés</div><div class="kpi-value blue" id="ig-abonnes">0</div><div class="kpi-delta" id="ig-abonnes-d">ce mois</div></div>
+    <div class="kpi"><div class="kpi-label">Clics lien bio</div><div class="kpi-value green" id="ig-clics">0</div><div class="kpi-delta">vers VSL</div></div>
+    <div class="kpi"><div class="kpi-label">Reach / Réel</div><div class="kpi-value" id="ig-reach">0</div><div class="kpi-delta">moyenne</div></div>
+    <div class="kpi"><div class="kpi-label">% Nouvelles aud.</div><div class="kpi-value amber" id="ig-new">0%</div><div class="kpi-delta">objectif 75-79%</div></div>
+    <div class="kpi"><div class="kpi-label">Ratio vue/abo qualif.</div><div class="kpi-value blue" id="ig-ratio">0</div><div class="kpi-delta">vues pour 1 abonné</div></div>
+    <div class="kpi"><div class="kpi-label">Appels depuis IG</div><div class="kpi-value green" id="ig-appels">0</div><div class="kpi-delta">ce mois</div></div>
+  </div>
+  <div class="two-col">
+    <div class="table-wrap">
+      <div class="table-head"><span class="table-title">Réels — Performance</span></div>
+      <table>
+        <thead><tr><th>Hook / Titre</th><th>Type</th><th>Vues</th><th>Abonnés générés</th></tr></thead>
+        <tbody id="ig-reels-table"><tr><td colspan="4" style="text-align:center;padding:20px;color:var(--text3)">Aucun réel enregistré</td></tr></tbody>
+      </table>
+    </div>
+    <div class="table-wrap">
+      <div class="table-head"><span class="table-title">Contenu avec + d'interactions</span></div>
+      <div class="source-list" id="ig-top-interactions">
+        <div class="empty">Données manquantes</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADS META -->
+<div class="content" id="tab-ads">
+  <div class="section-head">
+    <div class="section-title">ADS META</div>
+    <div class="section-sub">Publicités Instagram & Facebook</div>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Budget dépensé</div><div class="kpi-value red" id="ads-depense">0 €</div><div class="kpi-delta">ce mois</div></div>
+    <div class="kpi"><div class="kpi-label">Leads générés</div><div class="kpi-value blue" id="ads-leads">0</div><div class="kpi-delta">opt-ins</div></div>
+    <div class="kpi"><div class="kpi-label">CPL (coût / lead)</div><div class="kpi-value amber" id="ads-cpl">0 €</div><div class="kpi-delta">objectif &lt; 5€</div></div>
+    <div class="kpi"><div class="kpi-label">Appels générés</div><div class="kpi-value green" id="ads-appels">0</div><div class="kpi-delta">depuis ads</div></div>
+    <div class="kpi"><div class="kpi-label">CA tracé</div><div class="kpi-value green" id="ads-ca">0 €</div></div>
+    <div class="kpi"><div class="kpi-label">ROAS</div><div class="kpi-value blue" id="ads-roas">0x</div><div class="kpi-delta">objectif 3x+</div></div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-head"><span class="table-title">Publicités actives</span></div>
+    <table>
+      <thead><tr><th>Nom / Hook</th><th>Type</th><th>Budget</th><th>Leads</th><th>CPL</th><th>ROAS</th></tr></thead>
+      <tbody id="ads-table"><tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Aucune pub enregistrée</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- LINKEDIN -->
+<div class="content" id="tab-linkedin">
+  <div class="section-head">
+    <div class="section-title">LINKEDIN</div>
+    <div class="section-sub">Posts · Articles · Appels générés</div>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Abonnés</div><div class="kpi-value blue" id="li-abonnes">0</div><div class="kpi-delta">profil</div></div>
+    <div class="kpi"><div class="kpi-label">Impressions / mois</div><div class="kpi-value" id="li-impressions">0</div><div class="kpi-delta">total posts</div></div>
+    <div class="kpi"><div class="kpi-label">Interactions moy.</div><div class="kpi-value amber" id="li-inter">0</div><div class="kpi-delta">likes + comm. / post</div></div>
+    <div class="kpi"><div class="kpi-label">CA tracé</div><div class="kpi-value green" id="li-ca">0 €</div><div class="kpi-delta">depuis LinkedIn</div></div>
+    <div class="kpi"><div class="kpi-label">Appels générés</div><div class="kpi-value" id="li-appels">0</div><div class="kpi-delta">ce mois</div></div>
+    <div class="kpi"><div class="kpi-label">Clics profil / lien</div><div class="kpi-value blue" id="li-clics">0</div><div class="kpi-delta">vers VSL</div></div>
+  </div>
+  <div class="two-col">
+    <div class="table-wrap">
+      <div class="table-head"><span class="table-title">Posts — Performance</span></div>
+      <table>
+        <thead><tr><th>Titre / Accroche</th><th>Type</th><th>Impressions</th><th>Interactions</th><th>Appel ?</th></tr></thead>
+        <tbody id="li-table"><tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text3)">Ajouter des posts via Saisie</td></tr></tbody>
+      </table>
+    </div>
+    <div class="table-wrap">
+      <div class="table-head"><span class="table-title">Posts avec + d'interactions</span></div>
+      <div class="source-list" id="li-top-inter">
+        <div class="empty">Données manquantes</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SAISIE -->
+<div class="content" id="tab-saisie">
+  <div class="section-head">
+    <div class="section-title">SAISIE DE DONNÉES</div>
+    <div class="section-sub">Ajoute tes métriques ici — tout se met à jour automatiquement</div>
+  </div>
+
+  <!-- Ajouter une vidéo -->
+  <div class="input-form">
+    <div class="form-title">Ajouter une vidéo / contenu</div>
+    <div class="form-grid">
+      <div class="form-field"><label>Titre</label><input type="text" id="f-titre" placeholder="Ex: Comment scaler à 10K..."></div>
+      <div class="form-field"><label>Canal</label>
+        <select id="f-canal">
+          <option value="">Sélectionner</option>
+          <option value="ytb-valeur">YTB · Valeur</option>
+          <option value="ytb-podcast">YTB · Podcast</option>
+          <option value="ytb-raw">YTB · Raw</option>
+          <option value="ytb-temoignages">YTB · Témoignages</option>
+          <option value="instagram">Instagram · Réel</option>
+          <option value="ads">Ads Meta</option>
+          <option value="linkedin">LinkedIn</option>
+        </select>
+      </div>
+      <div class="form-field"><label>Date publication</label><input type="date" id="f-date"></div>
+      <div class="form-field"><label>Vues</label><input type="number" id="f-vues" placeholder="0"></div>
+      <div class="form-field"><label>CA tracé (€)</label><input type="number" id="f-ca" placeholder="0" step="100"></div>
+      <div class="form-field"><label>Source appel (si appel)</label>
+        <select id="f-source">
+          <option value="">— aucun appel</option>
+          <option value="YTB Valeur">YTB Valeur</option>
+          <option value="YTB Podcast">YTB Podcast</option>
+          <option value="YTB Raw">YTB Raw</option>
+          <option value="Témoignage">Témoignage</option>
+          <option value="Réel IG">Réel Instagram</option>
+          <option value="Story IG">Story Instagram</option>
+          <option value="Ad Meta">Ad Meta</option>
+          <option value="Lien Bio">Lien Bio</option>
+          <option value="LinkedIn">LinkedIn</option>
+        </select>
+      </div>
+      <div class="form-field"><label>Interactions (likes + comm.)</label><input type="number" id="f-inter" placeholder="0"></div>
+      <div class="form-field"><label>Clics lien / VSL</label><input type="number" id="f-clics" placeholder="0"></div>
+    </div>
+    <button class="form-submit" onclick="addVideo()">Ajouter le contenu</button>
+  </div>
+
+  <!-- Metrics canal -->
+  <div class="input-form">
+    <div class="form-title">Mettre à jour les métriques canal</div>
+    <div class="form-grid">
+      <div class="form-field"><label>Canal</label>
+        <select id="m-canal">
+          <option value="ytb-valeur">YTB · Valeur</option>
+          <option value="ytb-podcast">YTB · Podcast</option>
+          <option value="ytb-raw">YTB · Raw</option>
+          <option value="ytb-temoignages">YTB · Témoignages</option>
+          <option value="instagram">Instagram</option>
+          <option value="ads">Ads Meta</option>
+          <option value="linkedin">LinkedIn</option>
+        </select>
+      </div>
+      <div class="form-field"><label>Abonnés / Followers</label><input type="number" id="m-abonnes" placeholder="0"></div>
+      <div class="form-field"><label>% Nouvelles audiences</label><input type="number" id="m-new" placeholder="75" min="0" max="100"></div>
+      <div class="form-field"><label>Appels qualifiés</label><input type="number" id="m-appels" placeholder="0"></div>
+      <div class="form-field"><label>Taux de conversion setter (%)</label><input type="number" id="m-conv" placeholder="0" min="0" max="100"></div>
+      <div class="form-field"><label>Budget ads dépensé (€)</label><input type="number" id="m-budget" placeholder="0"></div>
+    </div>
+    <button class="form-submit" onclick="updateMetrics()">Mettre à jour</button>
+  </div>
+
+  <!-- Données enregistrées -->
+  <div class="table-wrap">
+    <div class="table-head"><span class="table-title">Contenus enregistrés</span><span class="table-action" onclick="clearAll()">Tout effacer</span></div>
+    <table>
+      <thead><tr><th>Titre</th><th>Canal</th><th>Date</th><th>Vues</th><th>CA</th><th>CPV</th></tr></thead>
+      <tbody id="all-data-table"><tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Aucune donnée</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PERIODS = ['Ce mois','Ce trimestre','Cette année','Total'];
+let periodIdx = 0;
+
+function cyclePeriod(el){
+  periodIdx = (periodIdx+1)%PERIODS.length;
+  el.textContent = '📅 '+PERIODS[periodIdx];
+}
+
+function switchTab(id, el){
+  document.querySelectorAll('.content').forEach(c=>c.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// STATE
+let videos = JSON.parse(localStorage.getItem('bm_videos')||'[]');
+let metrics = JSON.parse(localStorage.getItem('bm_metrics')||'{}');
+
+function save(){
+  localStorage.setItem('bm_videos', JSON.stringify(videos));
+  localStorage.setItem('bm_metrics', JSON.stringify(metrics));
+}
+
+function fmtNum(n){return n>=1000?(n/1000).toFixed(1)+'K':n}
+function fmtEur(n){return n.toLocaleString('fr-FR')+'€'}
+function cpvColor(v){return v>=4?'green':v>=2?'amber':'red'}
+
+function addVideo(){
+  const titre = document.getElementById('f-titre').value.trim();
+  const canal = document.getElementById('f-canal').value;
+  if(!titre||!canal){showToast('Titre et canal requis');return;}
+  const v = {
+    titre,canal,
+    date: document.getElementById('f-date').value||new Date().toISOString().split('T')[0],
+    vues: parseInt(document.getElementById('f-vues').value)||0,
+    ca: parseInt(document.getElementById('f-ca').value)||0,
+    source: document.getElementById('f-source').value,
+    inter: parseInt(document.getElementById('f-inter').value)||0,
+    clics: parseInt(document.getElementById('f-clics').value)||0,
+  };
+  v.cpv = v.vues>0?(v.ca/v.vues).toFixed(2):0;
+  videos.push(v);
+  save();
+  refreshAll();
+  ['f-titre','f-vues','f-ca','f-inter','f-clics'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-source').value='';
+  showToast('Contenu ajouté !');
+}
+
+function updateMetrics(){
+  const canal = document.getElementById('m-canal').value;
+  metrics[canal] = metrics[canal]||{};
+  const fields = {abonnes:'m-abonnes',newAud:'m-new',appels:'m-appels',conv:'m-conv',budget:'m-budget'};
+  Object.entries(fields).forEach(([k,id])=>{
+    const v=document.getElementById(id).value;
+    if(v!=='') metrics[canal][k]=parseFloat(v);
+  });
+  save();
+  refreshAll();
+  showToast('Métriques mises à jour !');
+}
+
+function clearAll(){
+  if(!confirm('Effacer toutes les données ?'))return;
+  videos=[];metrics={};save();refreshAll();showToast('Données effacées');
+}
+
+function refreshAll(){
+  refreshGlobal();
+  refreshCanal('ytb-valeur','yv');
+  refreshCanal('ytb-podcast','yp');
+  refreshCanal('ytb-raw','yr');
+  refreshCanal('ytb-temoignages','yt');
+  refreshIG();
+  refreshAds();
+  refreshLinkedIn();
+  refreshAllTable();
+}
+
+function refreshGlobal(){
+  const totalCA = videos.reduce((s,v)=>s+v.ca,0);
+  const totalVues = videos.reduce((s,v)=>s+v.vues,0);
+  const avgCPV = totalVues>0?(totalCA/totalVues).toFixed(2):0;
+  const totalAppels = videos.filter(v=>v.source).length;
+  const totalClics = videos.reduce((s,v)=>s+v.clics,0);
+
+  const convValues = Object.values(metrics).map(m=>m.conv).filter(Boolean);
+  const avgConv = convValues.length>0?(convValues.reduce((a,b)=>a+b,0)/convValues.length).toFixed(0):0;
+
+  document.getElementById('g-ca').textContent = fmtEur(totalCA);
+  document.getElementById('g-vues').textContent = fmtNum(totalVues);
+  document.getElementById('g-cpv').textContent = avgCPV+'€';
+  document.getElementById('g-appels').textContent = totalAppels;
+  document.getElementById('g-conv').textContent = avgConv+'%';
+  document.getElementById('g-clics').textContent = fmtNum(totalClics);
+
+  // CA par canal
+  const canalMap = {'ytb-valeur':'YTB Valeur','ytb-podcast':'YTB Podcast','ytb-raw':'YTB Raw','ytb-temoignages':'Témoignages','instagram':'Instagram','ads':'Ads Meta','linkedin':'LinkedIn'};
+  const colors = {'ytb-valeur':'#4169E1','ytb-podcast':'#22C55E','ytb-raw':'#F59E0B','ytb-temoignages':'#8B5CF6','instagram':'#EC4899','ads':'#EF4444','linkedin':'#0A66C2'};
+  const canalCA = {};
+  videos.forEach(v=>{canalCA[v.canal]=(canalCA[v.canal]||0)+v.ca});
+  const maxCA = Math.max(...Object.values(canalCA),1);
+  const canalList = document.getElementById('ca-canal-list');
+  if(Object.keys(canalCA).length===0){canalList.innerHTML='<div class="empty">Aucune donnée</div>';return;}
+  canalList.innerHTML = Object.entries(canalCA).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
+    <div class="source-row">
+      <div class="source-dot" style="background:${colors[k]||'#4169E1'}"></div>
+      <div class="source-name">${canalMap[k]||k}</div>
+      <div class="source-bar-bg"><div class="source-bar-fill" style="width:${(v/maxCA*100).toFixed(0)}%;background:${colors[k]||'#4169E1'}"></div></div>
+      <div class="source-pct">${fmtEur(v)}</div>
+    </div>`).join('');
+
+  // Sources appels
+  const srcMap = {};
+  videos.filter(v=>v.source).forEach(v=>{srcMap[v.source]=(srcMap[v.source]||0)+1});
+  const maxSrc = Math.max(...Object.values(srcMap),1);
+  const srcList = document.getElementById('source-appels-list');
+  if(Object.keys(srcMap).length===0){srcList.innerHTML='<div class="empty">Aucune donnée</div>';return;}
+  srcList.innerHTML = Object.entries(srcMap).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
+    <div class="source-row">
+      <div class="source-dot" style="background:#4169E1"></div>
+      <div class="source-name">${k}</div>
+      <div class="source-bar-bg"><div class="source-bar-fill" style="width:${(v/maxSrc*100).toFixed(0)}%;background:#4169E1"></div></div>
+      <div class="source-pct">${v} appel${v>1?'s':''}</div>
+    </div>`).join('');
+
+  // Top CPV
+  const topVideos = [...videos].filter(v=>v.vues>0).sort((a,b)=>b.cpv-a.cpv).slice(0,8);
+  const canalShort = {'ytb-valeur':'YTB Val.','ytb-podcast':'Podcast','ytb-raw':'Raw','ytb-temoignages':'Tém.','instagram':'IG','ads':'Ads'};
+  document.getElementById('top-cpv-table').innerHTML = topVideos.length===0
+    ? '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Aucune vidéo</td></tr>'
+    : topVideos.map(v=>`<tr>
+        <td>${v.titre.length>40?v.titre.slice(0,40)+'…':v.titre}</td>
+        <td><span class="tag tag-blue">${canalShort[v.canal]||v.canal}</span></td>
+        <td>${fmtNum(v.vues)}</td>
+        <td>${fmtEur(v.ca)}</td>
+        <td><div class="cpv-bar-wrap"><div class="cpv-bar" style="width:${Math.min(v.cpv/8*80,80)}px"></div><span class="cpv-val">${v.cpv}€</span></div></td>
+        <td><span class="tag tag-${cpvColor(v.cpv)}">${v.cpv>=4?'🔥 Top':v.cpv>=2?'Bon':'Faible'}</span></td>
+      </tr>`).join('');
+}
+
+function refreshCanal(canal, prefix){
+  const vids = videos.filter(v=>v.canal===canal);
+  const m = metrics[canal]||{};
+  const totalVues = vids.reduce((s,v)=>s+v.vues,0);
+  const totalCA = vids.reduce((s,v)=>s+v.ca,0);
+  const bestCPV = vids.length>0?Math.max(...vids.map(v=>parseFloat(v.cpv)||0)).toFixed(2):0;
+
+  const set = (id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val};
+  set(prefix+'-abonnes', fmtNum(m.abonnes||0));
+  set(prefix+'-vues', fmtNum(totalVues));
+  set(prefix+'-cpv', bestCPV+'€');
+  set(prefix+'-ca', fmtEur(totalCA));
+  if(document.getElementById(prefix+'-new')) set(prefix+'-new', (m.newAud||0)+'%');
+  if(document.getElementById(prefix+'-vsl')) set(prefix+'-vsl', fmtNum(vids.reduce((s,v)=>s+v.clics,0)));
+  if(document.getElementById(prefix+'-inter')) set(prefix+'-inter', fmtNum(vids.reduce((s,v)=>s+v.inter,0)));
+  if(document.getElementById(prefix+'-invites')) set(prefix+'-invites', vids.length);
+  if(document.getElementById(prefix+'-videos')) set(prefix+'-videos', vids.length);
+  if(document.getElementById(prefix+'-clics')) set(prefix+'-clics', fmtNum(vids.reduce((s,v)=>s+v.clics,0)));
+  if(document.getElementById(prefix+'-partages')) set(prefix+'-partages', '—');
+
+  const tbody = document.getElementById(prefix+'-table');
+  if(!tbody)return;
+  tbody.innerHTML = vids.length===0
+    ? '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Aucun contenu</td></tr>'
+    : [...vids].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(v=>`<tr>
+        <td>${v.titre.length>38?v.titre.slice(0,38)+'…':v.titre}</td>
+        <td>${v.date}</td>
+        <td>${fmtNum(v.vues)}</td>
+        <td>${fmtEur(v.ca)}</td>
+        <td><span class="cpv-val">${v.cpv}€</span></td>
+        <td>${v.inter||v.clics||'—'}</td>
+      </tr>`).join('');
+}
+
+function refreshIG(){
+  const m = metrics['instagram']||{};
+  const vids = videos.filter(v=>v.canal==='instagram');
+  const totalClics = vids.reduce((s,v)=>s+v.clics,0);
+  const avgReach = vids.length>0?(vids.reduce((s,v)=>s+v.vues,0)/vids.length).toFixed(0):0;
+  const totalAbonnes = m.abonnes||0;
+  const ratio = vids.length>0&&totalAbonnes>0?(vids.reduce((s,v)=>s+v.vues,0)/totalAbonnes).toFixed(1):0;
+
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v};
+  set('ig-abonnes',fmtNum(totalAbonnes));
+  set('ig-clics',fmtNum(totalClics));
+  set('ig-reach',fmtNum(avgReach));
+  set('ig-new',(m.newAud||0)+'%');
+  set('ig-ratio',ratio);
+  set('ig-appels',m.appels||0);
+
+  const tbody = document.getElementById('ig-reels-table');
+  tbody.innerHTML = vids.length===0
+    ? '<tr><td colspan="4" style="text-align:center;padding:20px;color:var(--text3)">Aucun réel</td></tr>'
+    : [...vids].sort((a,b)=>b.vues-a.vues).map(v=>`<tr>
+        <td>${v.titre.length>32?v.titre.slice(0,32)+'…':v.titre}</td>
+        <td><span class="tag tag-blue">Réel</span></td>
+        <td>${fmtNum(v.vues)}</td>
+        <td>${v.inter||'—'}</td>
+      </tr>`).join('');
+
+  const topInter = document.getElementById('ig-top-interactions');
+  const sorted = [...vids].sort((a,b)=>b.inter-a.inter).slice(0,5);
+  const maxInter = Math.max(...sorted.map(v=>v.inter),1);
+  topInter.innerHTML = sorted.length===0 ? '<div class="empty">Aucune donnée</div>'
+    : sorted.map(v=>`<div class="source-row">
+        <div class="source-dot" style="background:#4169E1"></div>
+        <div class="source-name" style="font-size:12px">${v.titre.length>28?v.titre.slice(0,28)+'…':v.titre}</div>
+        <div class="source-bar-bg"><div class="source-bar-fill" style="width:${(v.inter/maxInter*100).toFixed(0)}%;background:#4169E1"></div></div>
+        <div class="source-pct">${v.inter}</div>
+      </div>`).join('');
+}
+
+function refreshAds(){
+  const m = metrics['ads']||{};
+  const vids = videos.filter(v=>v.canal==='ads');
+  const totalCA = vids.reduce((s,v)=>s+v.ca,0);
+  const budget = m.budget||0;
+  const leads = vids.reduce((s,v)=>s+v.clics,0);
+  const cpl = leads>0?(budget/leads).toFixed(2):0;
+  const roas = budget>0?(totalCA/budget).toFixed(1):0;
+
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v};
+  set('ads-depense',fmtEur(budget));
+  set('ads-leads',leads);
+  set('ads-cpl',cpl+'€');
+  set('ads-appels',m.appels||0);
+  set('ads-ca',fmtEur(totalCA));
+  set('ads-roas',roas+'x');
+
+  const tbody = document.getElementById('ads-table');
+  tbody.innerHTML = vids.length===0
+    ? '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Aucune pub</td></tr>'
+    : vids.map(v=>`<tr>
+        <td>${v.titre}</td>
+        <td><span class="tag tag-amber">Ad</span></td>
+        <td>—</td>
+        <td>${v.clics}</td>
+        <td>—</td>
+        <td>—</td>
+      </tr>`).join('');
+}
+
+
+function refreshLinkedIn(){
+  const m = metrics['linkedin']||{};
+  const vids = videos.filter(v=>v.canal==='linkedin');
+  const totalImpr = vids.reduce((s,v)=>s+v.vues,0);
+  const totalCA = vids.reduce((s,v)=>s+v.ca,0);
+  const totalClics = vids.reduce((s,v)=>s+v.clics,0);
+  const avgInter = vids.length>0?(vids.reduce((s,v)=>s+v.inter,0)/vids.length).toFixed(0):0;
+
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v};
+  set('li-abonnes',fmtNum(m.abonnes||0));
+  set('li-impressions',fmtNum(totalImpr));
+  set('li-inter',avgInter);
+  set('li-ca',fmtEur(totalCA));
+  set('li-appels',m.appels||0);
+  set('li-clics',fmtNum(totalClics));
+
+  const tbody = document.getElementById('li-table');
+  if(tbody) tbody.innerHTML = vids.length===0
+    ? '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text3)">Aucun post enregistré</td></tr>'
+    : [...vids].sort((a,b)=>b.inter-a.inter).map(v=>'<tr><td>'+( v.titre.length>36?v.titre.slice(0,36)+'…':v.titre)+'</td><td><span class="tag tag-blue">Post</span></td><td>'+fmtNum(v.vues)+'</td><td>'+v.inter+'</td><td>'+(v.source?'<span class="tag tag-green">Oui</span>':'—')+'</td></tr>').join('');
+
+  const topInter = document.getElementById('li-top-inter');
+  if(topInter){
+    const sorted = [...vids].sort((a,b)=>b.inter-a.inter).slice(0,5);
+    const maxInter = Math.max(...sorted.map(v=>v.inter),1);
+    topInter.innerHTML = sorted.length===0 ? '<div class="empty">Aucune donnée</div>'
+      : sorted.map(v=>'<div class="source-row"><div class="source-dot" style="background:#0A66C2"></div><div class="source-name" style="font-size:12px">'+(v.titre.length>28?v.titre.slice(0,28)+'…':v.titre)+'</div><div class="source-bar-bg"><div class="source-bar-fill" style="width:'+(v.inter/maxInter*100).toFixed(0)+'%;background:#0A66C2"></div></div><div class="source-pct">'+v.inter+'</div></div>').join('');
+  }
+}
+
+function refreshAllTable(){
+  const tbody = document.getElementById('all-data-table');
+  tbody.innerHTML = videos.length===0
+    ? '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Aucune donnée</td></tr>'
+    : [...videos].reverse().map(v=>`<tr>
+        <td>${v.titre.length>36?v.titre.slice(0,36)+'…':v.titre}</td>
+        <td><span class="tag tag-blue" style="font-size:10px">${v.canal}</span></td>
+        <td>${v.date}</td>
+        <td>${fmtNum(v.vues)}</td>
+        <td>${fmtEur(v.ca)}</td>
+        <td><span style="color:var(--${cpvColor(v.cpv)})">${v.cpv}€</span></td>
+      </tr>`).join('');
+}
+
+// Init
+refreshAll();
+</script>
+</body>
+</html>
+
