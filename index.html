@@ -125,6 +125,36 @@ tbody td:first-child{color:var(--text);font-weight:500}
 .alert-dot{width:8px;height:8px;border-radius:50%;background:var(--blue);flex-shrink:0;animation:pulse 2s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
 
+
+.checkpoint{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:9px;font-weight:700;cursor:pointer;border:1.5px solid}
+.cp-done{background:rgba(34,197,94,.15);color:var(--green);border-color:rgba(34,197,94,.3)}
+.cp-todo{background:var(--surface2);color:var(--text3);border-color:var(--border)}
+.cp-due{background:rgba(245,158,11,.15);color:var(--amber);border-color:rgba(245,158,11,.3);animation:pulse2 1.5s infinite}
+@keyframes pulse2{0%,100%{opacity:1}50%{opacity:.5}}
+.edit-btn{background:var(--blue-dim);border:1px solid var(--border2);border-radius:4px;padding:3px 8px;font-size:10px;color:var(--blue);cursor:pointer;font-family:var(--font);font-weight:600}
+.edit-btn:hover{background:var(--blue-mid)}
+.tag-essai{background:rgba(245,158,11,.1);color:var(--amber);border:1px solid rgba(245,158,11,.2);display:inline-flex;padding:2px 7px;border-radius:20px;font-size:9px;font-weight:700}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:24px;width:520px;max-width:95vw}
+.modal-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:16px;display:flex;justify-content:space-between;align-items:center}
+.modal-close{background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;line-height:1}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.modal-field{display:flex;flex-direction:column;gap:4px}
+.modal-label{font-size:9px;font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase}
+.modal-input{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:13px;color:var(--text);font-family:var(--font);outline:none}
+.modal-input:focus{border-color:var(--blue)}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end}
+.modal-save{background:var(--blue);border:none;border-radius:6px;padding:8px 20px;color:#fff;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font)}
+.modal-cancel{background:none;border:1px solid var(--border);border-radius:6px;padding:8px 16px;color:var(--text2);font-size:13px;cursor:pointer;font-family:var(--font)}
+
+.checkpoint-section{background:var(--surface2);border-radius:8px;padding:12px;margin-bottom:14px}
+.cp-title{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+.cp-row{display:grid;grid-template-columns:60px 1fr 1fr 1fr;gap:8px;align-items:center;margin-bottom:8px}
+.cp-row:last-child{margin-bottom:0}
+.cp-day{font-size:11px;font-weight:700;color:var(--blue)}
+
 /* EMPTY */
 .empty{text-align:center;padding:40px;color:var(--text3);font-size:13px}
 
@@ -418,6 +448,7 @@ tbody td:first-child{color:var(--text);font-weight:500}
       </div>
       <div class="form-field"><label>Interactions (likes + comm.)</label><input type="number" id="f-inter" placeholder="0"></div>
       <div class="form-field"><label>Clics lien / VSL</label><input type="number" id="f-clics" placeholder="0"></div>
+      <div class="form-field" id="f-essai-wrap" style="display:none"><label>Type de réel</label><select id="f-essai"><option value="">Réel normal</option><option value="essai">Réel d'essai</option></select></div>
     </div>
     <button class="form-submit" onclick="addVideo()">Ajouter le contenu</button>
   </div>
@@ -450,9 +481,66 @@ tbody td:first-child{color:var(--text);font-weight:500}
   <div class="table-wrap">
     <div class="table-head"><span class="table-title">Contenus enregistrés</span><span class="table-action" onclick="clearAll()">Tout effacer</span></div>
     <table>
-      <thead><tr><th>Titre</th><th>Canal</th><th>Date</th><th>Vues</th><th>CA</th><th>CPV</th></tr></thead>
+      <thead><tr><th>Titre</th><th>Canal</th><th>Date pub.</th><th>Vues</th><th>CA</th><th>CPV</th><th>J+2</th><th>J+5</th><th>J+7</th><th>Type</th><th>Action</th></tr></thead>
       <tbody id="all-data-table"><tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Aucune donnée</td></tr></tbody>
     </table>
+  </div>
+</div>
+
+
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-title">
+      <span>Modifier le contenu</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <input type="hidden" id="edit-idx">
+    <div class="modal-grid">
+      <div class="modal-field" style="grid-column:1/-1"><div class="modal-label">Titre</div><input class="modal-input" id="edit-titre" type="text"></div>
+      <div class="modal-field"><div class="modal-label">Canal</div>
+        <select class="modal-input" id="edit-canal">
+          <option value="ytb-valeur">YTB · Valeur</option>
+          <option value="ytb-podcast">YTB · Podcast</option>
+          <option value="ytb-raw">YTB · Raw</option>
+          <option value="ytb-temoignages">YTB · Témoignages</option>
+          <option value="instagram">Instagram · Réel</option>
+          <option value="ads">Ads Meta</option>
+          <option value="linkedin">LinkedIn</option>
+        </select>
+      </div>
+      <div class="modal-field"><div class="modal-label">Date publication</div><input class="modal-input" id="edit-date" type="date"></div>
+    </div>
+    <div class="checkpoint-section">
+      <div class="cp-title">Checkpoints de performance</div>
+      <div class="cp-row">
+        <span class="cp-day">J+1</span>
+        <div class="modal-field"><div class="modal-label">Vues</div><input class="modal-input" id="edit-vues-j1" type="number" placeholder="0"></div>
+        <div class="modal-field"><div class="modal-label">Interactions</div><input class="modal-input" id="edit-inter-j1" type="number" placeholder="0"></div>
+        <div class="modal-field"><div class="modal-label">Clics VSL</div><input class="modal-input" id="edit-clics-j1" type="number" placeholder="0"></div>
+      </div>
+      <div class="cp-row">
+        <span class="cp-day">J+2</span>
+        <div class="modal-field"><div class="modal-label">Vues</div><input class="modal-input" id="edit-vues-j2" type="number" placeholder="0"></div>
+        <div class="modal-field"><div class="modal-label">Interactions</div><input class="modal-input" id="edit-inter-j2" type="number" placeholder="0"></div>
+        <div></div>
+      </div>
+      <div class="cp-row">
+        <span class="cp-day">J+5</span>
+        <div class="modal-field"><div class="modal-label">Vues</div><input class="modal-input" id="edit-vues-j5" type="number" placeholder="0"></div>
+        <div class="modal-field"><div class="modal-label">Abonnés générés</div><input class="modal-input" id="edit-abonnes-j5" type="number" placeholder="0"></div>
+        <div></div>
+      </div>
+      <div class="cp-row">
+        <span class="cp-day">J+7</span>
+        <div class="modal-field"><div class="modal-label">Vues finales</div><input class="modal-input" id="edit-vues-j7" type="number" placeholder="0"></div>
+        <div class="modal-field"><div class="modal-label">CA tracé (€)</div><input class="modal-input" id="edit-ca" type="number" placeholder="0"></div>
+        <div></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeModal()">Annuler</button>
+      <button class="modal-save" onclick="saveEdit()">Enregistrer</button>
+    </div>
   </div>
 </div>
 
@@ -508,6 +596,8 @@ function addVideo(){
     source: document.getElementById('f-source').value,
     inter: parseInt(document.getElementById('f-inter').value)||0,
     clics: parseInt(document.getElementById('f-clics').value)||0,
+    essai: canal==='instagram'?document.getElementById('f-essai').value==='essai':false,
+    checkpoints:{j1:{vues:0,inter:0,clics:0},j2:{vues:0,inter:0},j5:{vues:0,abonnes:0},j7:{vues:0,ca:0}},
   };
   v.cpv = v.vues>0?(v.ca/v.vues).toFixed(2):0;
   videos.push(v);
@@ -515,7 +605,75 @@ function addVideo(){
   refreshAll();
   ['f-titre','f-vues','f-ca','f-inter','f-clics'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('f-source').value='';
+  document.getElementById('f-essai').value='';
   showToast('Contenu ajouté !');
+}
+
+function getCheckpointStatus(v, cp){
+  const pub = new Date(v.date);
+  const days = {'j2':2,'j5':5,'j7':7};
+  const d = days[cp];
+  if(!d) return 'todo';
+  const due = new Date(pub); due.setDate(due.getDate()+d);
+  const now = new Date();
+  const data = v.checkpoints&&v.checkpoints[cp];
+  const filled = data&&Object.values(data).some(x=>x>0);
+  if(filled) return 'done';
+  if(now>=due) return 'due';
+  return 'todo';
+}
+
+function cpBadge(v, cp, idx){
+  const status = getCheckpointStatus(v,cp);
+  const label = cp.replace('j','J+').replace('j2','J+2').replace('j5','J+5').replace('j7','J+7');
+  const cls = status==='done'?'cp-done':status==='due'?'cp-due':'cp-todo';
+  const icon = status==='done'?'✓':status==='due'?'!':'·';
+  return '<span class="checkpoint '+cls+'" title="'+label+' — '+status+'" onclick="openModal('+idx+')">' +icon+'</span>';
+}
+
+function openModal(idx){
+  const v = videos[idx];
+  document.getElementById('edit-idx').value = idx;
+  document.getElementById('edit-titre').value = v.titre;
+  document.getElementById('edit-canal').value = v.canal;
+  document.getElementById('edit-date').value = v.date;
+  const cp = v.checkpoints||{j1:{},j2:{},j5:{},j7:{}};
+  document.getElementById('edit-vues-j1').value = cp.j1?.vues||0;
+  document.getElementById('edit-inter-j1').value = cp.j1?.inter||0;
+  document.getElementById('edit-clics-j1').value = cp.j1?.clics||0;
+  document.getElementById('edit-vues-j2').value = cp.j2?.vues||0;
+  document.getElementById('edit-inter-j2').value = cp.j2?.inter||0;
+  document.getElementById('edit-vues-j5').value = cp.j5?.vues||0;
+  document.getElementById('edit-abonnes-j5').value = cp.j5?.abonnes||0;
+  document.getElementById('edit-vues-j7').value = cp.j7?.vues||0;
+  document.getElementById('edit-ca').value = cp.j7?.ca||v.ca||0;
+  document.getElementById('edit-modal').classList.add('open');
+}
+
+function closeModal(){
+  document.getElementById('edit-modal').classList.remove('open');
+}
+
+function saveEdit(){
+  const idx = parseInt(document.getElementById('edit-idx').value);
+  const v = videos[idx];
+  v.titre = document.getElementById('edit-titre').value.trim();
+  v.canal = document.getElementById('edit-canal').value;
+  v.date = document.getElementById('edit-date').value;
+  if(!v.checkpoints) v.checkpoints={j1:{},j2:{},j5:{},j7:{}};
+  v.checkpoints.j1 = {vues:parseInt(document.getElementById('edit-vues-j1').value)||0,inter:parseInt(document.getElementById('edit-inter-j1').value)||0,clics:parseInt(document.getElementById('edit-clics-j1').value)||0};
+  v.checkpoints.j2 = {vues:parseInt(document.getElementById('edit-vues-j2').value)||0,inter:parseInt(document.getElementById('edit-inter-j2').value)||0};
+  v.checkpoints.j5 = {vues:parseInt(document.getElementById('edit-vues-j5').value)||0,abonnes:parseInt(document.getElementById('edit-abonnes-j5').value)||0};
+  v.checkpoints.j7 = {vues:parseInt(document.getElementById('edit-vues-j7').value)||0,ca:parseInt(document.getElementById('edit-ca').value)||0};
+  v.vues = v.checkpoints.j7.vues||v.checkpoints.j5.vues||v.checkpoints.j2.vues||v.checkpoints.j1.vues||v.vues;
+  v.ca = v.checkpoints.j7.ca||v.ca;
+  v.inter = v.checkpoints.j1.inter||v.inter;
+  v.clics = v.checkpoints.j1.clics||v.clics;
+  v.cpv = v.vues>0?(v.ca/v.vues).toFixed(2):0;
+  save();
+  refreshAll();
+  closeModal();
+  showToast('Contenu mis à jour !');
 }
 
 function updateMetrics(){
@@ -746,20 +904,29 @@ function refreshLinkedIn(){
 function refreshAllTable(){
   const tbody = document.getElementById('all-data-table');
   tbody.innerHTML = videos.length===0
-    ? '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Aucune donnée</td></tr>'
-    : [...videos].reverse().map(v=>`<tr>
-        <td>${v.titre.length>36?v.titre.slice(0,36)+'…':v.titre}</td>
-        <td><span class="tag tag-blue" style="font-size:10px">${v.canal}</span></td>
+    ? '<tr><td colspan="11" style="text-align:center;padding:24px;color:var(--text3)">Aucune donnée</td></tr>'
+    : [...videos].map((v,i)=>`<tr>
+        <td>${v.titre.length>32?v.titre.slice(0,32)+'…':v.titre}</td>
+        <td><span class="tag tag-blue" style="font-size:9px">${v.canal.replace('ytb-','YTB ').replace('instagram','IG').replace('linkedin','LI').replace('ads','Ads')}</span></td>
         <td>${v.date}</td>
         <td>${fmtNum(v.vues)}</td>
         <td>${fmtEur(v.ca)}</td>
         <td><span style="color:var(--${cpvColor(v.cpv)})">${v.cpv}€</span></td>
-      </tr>`).join('');
+        <td>${cpBadge(v,'j2',i)}</td>
+        <td>${cpBadge(v,'j5',i)}</td>
+        <td>${cpBadge(v,'j7',i)}</td>
+        <td>${v.essai?'<span class="tag-essai">Essai</span>':v.canal==='instagram'?'<span class="tag tag-blue" style="font-size:9px">Normal</span>':'—'}</td>
+        <td><button class="edit-btn" onclick="openModal(${i})">Modifier</button></td>
+      </tr>`).reverse().join('');
 }
+
+document.getElementById('f-canal').addEventListener('change', function(){
+  const wrap = document.getElementById('f-essai-wrap');
+  wrap.style.display = this.value === 'instagram' ? 'flex' : 'none';
+});
 
 // Init
 refreshAll();
 </script>
 </body>
 </html>
-
